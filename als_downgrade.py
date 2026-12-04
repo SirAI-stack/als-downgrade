@@ -20,6 +20,8 @@ import os
 import plistlib
 import re
 import sys
+
+WINDOWS = sys.platform.startswith("win")
 import xml.etree.ElementTree as ET
 
 # Renames between versions the schema cannot infer: new -> old.
@@ -71,7 +73,50 @@ def version_key(name):
     return (int(m[1]), int(m[2]), int(m[3])) if m else (0, 0, 0)
 
 
+def _win_live_roots():
+    """Live installs on Windows: C:\\ProgramData\\Ableton\\Live 12 Suite (and similar)."""
+    bases = [os.environ.get("ProgramData", r"C:\ProgramData"), os.environ.get("ProgramFiles", r"C:\Program Files")]
+    out = []
+    for b in bases:
+        out += glob.glob(os.path.join(b, "Ableton", "Live *"))
+    return [r for r in out if os.path.isdir(r)]
+
+
+def _win_exe_version(exe):
+    try:
+        import ctypes
+        size = ctypes.windll.version.GetFileVersionInfoSizeW(exe, None)
+        buf = ctypes.create_string_buffer(size)
+        ctypes.windll.version.GetFileVersionInfoW(exe, 0, size, buf)
+        p, n = ctypes.c_void_p(), ctypes.c_uint()
+        ctypes.windll.version.VerQueryValueW(buf, "\\", ctypes.byref(p), ctypes.byref(n))
+        ms, ls = ctypes.cast(p, ctypes.POINTER(ctypes.c_uint32))[2:4]
+        return "%d.%d.%d" % (ms >> 16, ms & 0xFFFF, ls >> 16)
+    except Exception:
+        return None
+
+
+def resources_dir(app):
+    """Folder with Live's Schema/ and templates (Mac: Contents/App-Resources, Windows: Resources)."""
+    for c in (os.path.join(app, "Contents", "App-Resources"), os.path.join(app, "Resources"),
+              os.path.join(os.path.dirname(app), "Resources")):
+        if os.path.isdir(os.path.join(c, "Schema")):
+            return c
+    for c in glob.glob(os.path.join(app, "**", "Schema"), recursive=True):
+        return os.path.dirname(c)
+    return os.path.join(app, "Contents", "App-Resources")
+
+
 def find_apps():
+    if WINDOWS:
+        found = []
+        for root in _win_live_roots():
+            try:
+                ver = app_version(root)
+                found.append((tuple(int(x) for x in ver.split(".")[:3]), ver, root))
+            except (OSError, ValueError):
+                pass
+        return sorted(found)
     apps = []
     for root in ("/Applications", os.path.expanduser("~/Applications")):
         apps += glob.glob(os.path.join(root, "Ableton Live*.app"))
@@ -87,11 +132,22 @@ def find_apps():
 
 
 def app_version(app):
+    if not os.path.isfile(os.path.join(app, "Contents", "Info.plist")):
+        exes = glob.glob(os.path.join(app, "Program", "Ableton Live*.exe")) or glob.glob(os.path.join(app, "*.exe"))
+        ver = _win_exe_version(exes[0]) if exes else None
+        if not ver:
+            m = re.search(r"Live (\d+)", os.path.basename(app.rstrip("\\/")))
+            schemas = [os.path.basename(f)[:-4] for f in glob.glob(os.path.join(resources_dir(app), "Schema", "*.txt"))]
+            best = max(schemas, key=version_key) if schemas else (m[1] + ".0_0" if m else "0.0_0")
+            ver = best.split("_")[0] + ".0"
+        return ver
     with open(os.path.join(app, "Contents/Info.plist"), "rb") as f:
         return plistlib.load(f)["CFBundleShortVersionString"].split()[0]
 
 
-FORMATS = os.path.expanduser("~/Library/Application Support/ALS Downgrade/formats")
+SUPPORT = (os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "ALS Downgrade") if WINDOWS
+           else os.path.expanduser("~/Library/Application Support/ALS Downgrade"))
+FORMATS = os.path.join(SUPPORT, "formats")
 
 
 def default_schema():
@@ -108,7 +164,7 @@ class Target:
 
     def __init__(self, app, schema_name=None):
         self.app, self.version = app, app_version(app)
-        res = os.path.join(app, "Contents/App-Resources")
+        res = resources_dir(app)
         files = glob.glob(os.path.join(res, "Schema", "*.txt"))
         if not files:
             sys.exit("This Live app has no schemas: " + app)
@@ -371,17 +427,17 @@ class Converter:
                 continue
             old = path.get("Value", "")
             r = rel.get("Value", "") if rel is not None else ""
-            local = os.path.normpath(os.path.join(root, r)) if r else ""
+            local = os.path.normpath(os.path.join(root, r.replace("/", os.sep))) if r else ""
             if local and os.path.exists(local):
                 real = local
             else:
                 real = index.get(os.path.basename(r or old))
             if real:
-                if real != old:
+                if disk_form(real) != old:
                     path.set("Value", disk_form(real))
                     fixed += 1
                 if rel is not None:
-                    rel.set("Value", os.path.relpath(disk_form(real), disk_form(root)))
+                    rel.set("Value", os.path.relpath(disk_form(real), disk_form(root)).replace("\\", "/"))
             elif not os.path.exists(old):
                 missing.add(os.path.basename(r or old))
         print("  Audio: %d linked to your project, %d missing" % (fixed, len(missing)))
@@ -489,6 +545,8 @@ def disk_form(path):
     macOS treats both spellings as equal, but Live only finds audio by the stored one."""
     import unicodedata
     path = os.path.abspath(path)
+    if WINDOWS:
+        return path.replace("\\", "/")
     out = "/"
     for part in path.strip("/").split("/"):
         try:
@@ -649,7 +707,10 @@ def older_siblings(path):
     return sorted(out, key=os.path.getmtime)
 
 
-PLUGIN_DIRS = ["/Library/Audio/Plug-Ins/Components", "/Library/Audio/Plug-Ins/VST3", "/Library/Audio/Plug-Ins/VST",
+PLUGIN_DIRS_WIN = [os.path.join(os.environ.get(v, d), *sub) for v, d in
+                   (("CommonProgramFiles", r"C:\Program Files\Common Files"), ("ProgramFiles", r"C:\Program Files"))
+                   for sub in (("VST3",), ("VSTPlugins",), ("Steinberg", "VSTPlugins"), ("VST2",))]
+PLUGIN_DIRS = PLUGIN_DIRS_WIN if WINDOWS else ["/Library/Audio/Plug-Ins/Components", "/Library/Audio/Plug-Ins/VST3", "/Library/Audio/Plug-Ins/VST",
                os.path.expanduser("~/Library/Audio/Plug-Ins/Components"),
                os.path.expanduser("~/Library/Audio/Plug-Ins/VST3"), os.path.expanduser("~/Library/Audio/Plug-Ins/VST")]
 
@@ -661,8 +722,9 @@ def norm(name):
 def installed_plugins():
     names = set()
     for d in PLUGIN_DIRS:
-        for f in (os.listdir(d) if os.path.isdir(d) else []):
-            names.add(norm(os.path.splitext(f)[0]))
+        for _, dirs, files in (os.walk(d) if WINDOWS else [(d, [], os.listdir(d) if os.path.isdir(d) else [])]):
+            for f in dirs + files:
+                names.add(norm(os.path.splitext(f)[0]))
     return names
 
 
@@ -727,7 +789,7 @@ def save(doc, path):
 def park_dotfile(path):
     """On exFAT/FAT disks macOS keeps metadata in a hidden "._name" file next to it, and
     Live opens that one instead of the set ("corrupt"). Move it aside; it holds no music."""
-    d = os.path.join(os.path.expanduser("~/Library/Application Support/ALS Downgrade"), "ocultos")
+    d = os.path.join(SUPPORT, "ocultos")
     dot = os.path.join(os.path.dirname(os.path.abspath(path)), "._" + os.path.basename(path))
     if os.path.isfile(dot):
         os.makedirs(d, exist_ok=True)
@@ -788,7 +850,8 @@ def main():
     if not app:
         apps = find_apps()
         if not apps:
-            sys.exit("Ableton Live not found in /Applications; use --app.")
+            sys.exit("Ableton Live not found (%s); use --app." %
+                     ("C:\\ProgramData\\Ableton" if WINDOWS else "/Applications"))
         app = apps[-1][2]
     t = Target(app, a.schema or default_schema())
     print("Target: Live %s, format %s" % (t.version, t.minor))
