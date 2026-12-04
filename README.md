@@ -83,6 +83,12 @@ Tested with real projects including audio and MIDI tracks, group tracks, return 
 
 **What cannot come back:** devices and features that do not exist in your Live (for example newer MIDI Tools). The app lists everything it removes. Third-party plugins must be installed on your Mac.
 
+## What's new in 1.6
+
+- **Always up to date, silently.** The app updates itself: when you open it, when you sign in to your computer, and on Mac every few hours too. No pop-ups, no progress bars. A project is never converted by an outdated copy: if a newer version exists, the app installs it first and continues with your file.
+- Every update is checked against the SHA-256 published with the release before it is installed. Mac also checks the app's code signature. If anything does not match, nothing is installed.
+- Offline? The app simply works with the version you have.
+
 ## What's new in 1.5
 
 - **Windows version**: `ALS Downgrade.exe`, a single file, no installation. It finds Live in `C:\ProgramData\Ableton`, links the audio with Windows paths and checks your VST folders for missing plugins.
@@ -115,6 +121,9 @@ Windows 10 or 11, 64-bit. If Live is not in `C:\ProgramData\Ableton`, use **Choo
 **Tip:** keep the `.als` inside its project folder so the audio can be found. If the person who sent it used *File → Collect All and Save*, everything will be there.
 
 ## FAQ
+
+**How do automatic updates work, and can I turn them off?**
+The app asks GitHub for the latest release and replaces itself in place (log: `update.log` in `~/Library/Application Support/ALS Downgrade` on Mac, `%APPDATA%\ALS Downgrade` on Windows). The background check is a login item: on Mac `~/Library/LaunchAgents/com.carni.alsdowngrade.updater.plist`, on Windows the *ALS Downgrade Updater* entry in Task Manager → Startup apps. Remove or disable it to stop the background check.
 
 **Can Ableton Live open a project saved in a newer version?**
 Not by itself. Live refuses Sets saved by a newer version, including newer point releases. ALS Downgrade rewrites the Set in the exact format your Live understands.
