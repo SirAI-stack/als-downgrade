@@ -20,7 +20,7 @@ jobs:
       - name: Icon
         run: python -c "from PIL import Image; Image.open('app/icon.png').save('windows/icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
       - name: Build exe
-        run: pyinstaller --noconfirm --onefile --windowed --name "ALS Downgrade" --icon windows/icon.ico --add-data "windows/icon.ico;." --paths . --hidden-import als_downgrade windows/als_downgrade_win.pyw
+        run: pyinstaller --noconfirm --onefile --windowed --name "ALS Downgrade" --icon windows/icon.ico --add-data "windows/icon.ico;." --add-data "windows/carni-life.png;." --paths . --hidden-import als_downgrade windows/als_downgrade_win.pyw
       - name: Check exe
         shell: bash
         run: ls -la dist && test -s "dist/ALS Downgrade.exe"

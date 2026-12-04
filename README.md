@@ -6,11 +6,16 @@
 
 <p align="center">
   <b>Open newer Ableton Live projects in the older version of Live you have.</b><br>
-  Free macOS app · Drag, drop, open in Live · Your original is never touched
+  Free app for Mac and Windows · Drag, drop, open in Live · Your original is never touched
 </p>
 
 <p align="center">
-  <a href="https://github.com/SirAI-stack/als-downgrade/releases/latest"><b>⬇ Download for Mac</b></a>
+  <img src="docs/carni-life.png" width="56" alt="Carni Life"><br>
+  <sub>Made by <b>Carni</b> · Carni Life</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SirAI-stack/als-downgrade/releases/latest"><b>⬇ Download for Mac or Windows</b></a>
   &nbsp;·&nbsp; <a href="#how-it-works">How it works</a>
   &nbsp;·&nbsp; <a href="#compatibility">Compatibility</a>
   &nbsp;·&nbsp; <a href="#faq">FAQ</a>
@@ -83,6 +88,10 @@ Tested with real projects including audio and MIDI tracks, group tracks, return 
 
 **What cannot come back:** devices and features that do not exist in your Live (for example newer MIDI Tools). The app lists everything it removes. Third-party plugins must be installed on your Mac.
 
+## What's new in 1.5
+
+- **Windows version**: `ALS Downgrade.exe`, a single file, no installation. It finds Live in `C:\ProgramData\Ableton`, links the audio with Windows paths and checks your VST folders for missing plugins.
+
 ## What's new in 1.4
 
 - Opens Live 12.4 projects in **Live 12.2** reliably.
@@ -92,11 +101,21 @@ Tested with real projects including audio and MIDI tracks, group tracks, return 
 
 ## Install
 
+### Mac
+
 1. Download **[the latest .dmg](https://github.com/SirAI-stack/als-downgrade/releases/latest)**.
 2. Open it and drag **ALS Downgrade** to **Applications**.
 3. The first time, macOS says the app is from an unidentified developer. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 Works on Apple Silicon and Intel Macs with macOS 11 or later. If Apple's free Command Line Tools are missing, the app asks macOS to install them.
+
+### Windows
+
+1. Download **ALS-Downgrade-Windows.exe** from **[the latest release](https://github.com/SirAI-stack/als-downgrade/releases/latest)**.
+2. Double-click it, or drop a `.als` / project folder on it. Choose the file, and the app converts it for the Live installed on your PC.
+3. The app is not signed, so Windows may say *"Windows protected your PC"*: click **More info → Run anyway**.
+
+Windows 10 or 11, 64-bit. If Live is not in `C:\ProgramData\Ableton`, use **Choose Live folder…**.
 
 **Tip:** keep the `.als` inside its project folder so the audio can be found. If the person who sent it used *File → Collect All and Save*, everything will be there.
 
@@ -128,6 +147,13 @@ cd als-downgrade
 ./build.sh
 ```
 
+The Windows `.exe` is built automatically on GitHub Actions (`.github/workflows/windows.yml`, PyInstaller). To build it yourself on Windows:
+
+```bash
+pip install pyinstaller
+pyinstaller --onefile --windowed --name "ALS Downgrade" --paths . --hidden-import als_downgrade windows/als_downgrade_win.pyw
+```
+
 The converter also works from the command line:
 
 ```bash
@@ -146,12 +172,16 @@ python3 als_downgrade.py "Song.als" --check
 
 Si vuelves a abrir el mismo archivo, reutiliza tu copia y no sobrescribe tu trabajo. Probado de Live 12.4 a Live 12.0.20 y a Live 12.2.
 
+**En Windows:** descarga `ALS-Downgrade-Windows.exe` de la [última versión](https://github.com/SirAI-stack/als-downgrade/releases/latest), ábrelo y elige el `.als`. Si Windows avisa, pulsa «Más información» → «Ejecutar de todas formas».
+
 ## Keywords
 
 Ableton downgrade, downgrade Ableton project, open newer Ableton project in older version, Ableton Live Set created with a newer version, open .als in older Ableton, Ableton backwards compatibility, als converter, Live 12.4 to 12.0, Ableton Live 12 to 11, convert Ableton project to older version.
 
 ## Credits
 
-By Carni. MIT License.
+<img src="docs/carni-life.png" width="40" alt="Carni Life">
+
+Made by **Carni** · Carni Life. MIT License.
 
 ALS Downgrade is an independent project, not affiliated with or endorsed by Ableton AG. Ableton and Live are trademarks of Ableton AG.
