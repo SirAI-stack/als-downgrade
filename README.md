@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/carni-life.png" width="56" alt="Carni Life"><br>
-  <sub>Made by <b>Carni</b> · Carni Life</sub>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/carni-white.png"><img src="docs/carni-dark.png" width="170" alt="Carni Technologies"></picture><br>
+  <sub>Made by <b>Carni</b></sub>
 </p>
 
 <p align="center">
@@ -89,6 +89,8 @@ Tested with real projects including audio and MIDI tracks, group tracks, return 
 **What cannot come back:** devices and features that do not exist in your Live (for example newer MIDI Tools). The app lists everything it removes. Third-party plugins must be installed on your Mac.
 
 ## What's new in 1.5
+
+<p align="center"><img src="docs/mac-ui.png" width="360" alt="ALS Downgrade on Mac"></p>
 
 - **Windows version**: `ALS Downgrade.exe`, a single file, no installation. It finds Live in `C:\ProgramData\Ableton`, links the audio with Windows paths and checks your VST folders for missing plugins.
 
@@ -180,8 +182,8 @@ Ableton downgrade, downgrade Ableton project, open newer Ableton project in olde
 
 ## Credits
 
-<img src="docs/carni-life.png" width="40" alt="Carni Life">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/carni-white.png"><img src="docs/carni-dark.png" width="120" alt="Carni Technologies"></picture>
 
-Made by **Carni** · Carni Life. MIT License.
+Made by **Carni** · Carni Technologies. MIT License.
 
 ALS Downgrade is an independent project, not affiliated with or endorsed by Ableton AG. Ableton and Live are trademarks of Ableton AG.

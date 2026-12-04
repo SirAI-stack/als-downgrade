@@ -146,8 +146,12 @@ final class App: NSObject, NSApplicationDelegate {
         infoBtn.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: "Info")
         infoBtn.contentTintColor = .secondaryLabelColor
         infoBtn.target = self; infoBtn.action = #selector(showInfo)
-        let by = NSTextField(labelWithString: "By Carni")
-        by.font = .systemFont(ofSize: 11); by.textColor = .tertiaryLabelColor
+        let by = NSImageView()
+        if let logo = NSImage(contentsOfFile: Bundle.main.path(forResource: "carni-logo", ofType: "png") ?? "") {
+            logo.isTemplate = true; by.image = logo
+        }
+        by.imageScaling = .scaleProportionallyUpOrDown; by.contentTintColor = .secondaryLabelColor
+        by.toolTip = "By Carni · Carni Technologies"; by.setAccessibilityLabel("By Carni")
         spin.style = .spinning; spin.controlSize = .small; spin.isDisplayedWhenStopped = false
         zone.onFiles = { [weak self] in self?.convert($0) }
         let root = win.contentView!
@@ -175,6 +179,8 @@ final class App: NSObject, NSApplicationDelegate {
             advBtn.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
             by.centerYAnchor.constraint(equalTo: advBtn.centerYAnchor),
             by.trailingAnchor.constraint(equalTo: zone.trailingAnchor),
+            by.heightAnchor.constraint(equalToConstant: 26),
+            by.widthAnchor.constraint(equalToConstant: 63),
         ])
         win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

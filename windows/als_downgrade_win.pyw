@@ -75,11 +75,11 @@ class App:
         self.b_dir.pack(side="right", padx=8)
         try:
             self.logo = tk.PhotoImage(file=os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(__file__)),
-                                                       "carni-life.png")).subsample(4)
+                                                       "carni-logo.png")).subsample(6)
             ttk.Label(end, image=self.logo).pack(side="left")
         except tk.TclError:
             pass
-        ttk.Label(end, text="by Carni · Carni Life", foreground="#888").pack(side="left", padx=6)
+        ttk.Label(end, text="by Carni", foreground="#888").pack(side="left", padx=6)
 
         if initial:
             root.after(300, lambda: self.convert(initial))
