@@ -177,10 +177,10 @@ final class App: NSObject, NSApplicationDelegate {
             advBtn.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 6),
             advBtn.leadingAnchor.constraint(equalTo: zone.leadingAnchor),
             advBtn.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
-            by.centerYAnchor.constraint(equalTo: advBtn.centerYAnchor),
+            by.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -12),
             by.trailingAnchor.constraint(equalTo: zone.trailingAnchor),
-            by.heightAnchor.constraint(equalToConstant: 26),
-            by.widthAnchor.constraint(equalToConstant: 63),
+            by.heightAnchor.constraint(equalToConstant: 40),
+            by.widthAnchor.constraint(equalToConstant: 96.2),
         ])
         win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
