@@ -36,4 +36,26 @@ p, r = ref.find("Path").get("Value"), ref.find("RelativePath").get("Value")
 assert "\\" not in p and p.endswith("Song Project/Samples/Imported/kick.wav"), p
 assert r == "Samples/Imported/kick.wav", r
 core.print_plugins(doc)
+
+# --- updater: fake release on disk (file:// URLs), bad checksum refused, good one swaps
+import hashlib, json, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+up_dir = os.path.join(tmp, "upd"); os.makedirs(up_dir)
+exe = os.path.join(up_dir, "ALS Downgrade.exe"); open(exe, "wb").write(b"old")
+new = os.path.join(up_dir, "ALS-Downgrade-Windows.exe"); open(new, "wb").write(b"new version")
+def url(p): return "file:///" + p.replace(os.sep, "/")
+def feed(sums):
+    open(os.path.join(up_dir, "S.txt"), "w").write(sums)
+    json.dump({"tag_name": "v9.9", "assets": [{"name": "ALS-Downgrade-Windows.exe", "browser_download_url": url(new)},
+               {"name": "SHA256SUMS.txt", "browser_download_url": url(os.path.join(up_dir, "S.txt"))}]},
+              open(os.path.join(up_dir, "feed.json"), "w"))
+os.environ["ALSD_FEED"] = url(os.path.join(up_dir, "feed.json"))
+import importlib, updater; importlib.reload(updater)
+feed("00  ALS-Downgrade-Windows.exe\n")
+assert not updater.update(exe, "1.6") and open(exe, "rb").read() == b"old", "bad checksum must be refused"
+feed(hashlib.sha256(b"new version").hexdigest() + "  ALS-Downgrade-Windows.exe\n")
+assert not updater.update(exe, "9.9"), "same version must not update"
+assert updater.update(exe, "1.6") and open(exe, "rb").read() == b"new version", "update must swap"
+updater.cleanup(exe); assert not os.path.exists(exe + ".old")
+assert updater.newer("1.10", "1.9") and not updater.newer("1.6", "1.6.0")
 print("Windows self-test OK")

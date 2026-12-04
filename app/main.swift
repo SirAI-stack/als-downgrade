@@ -90,7 +90,7 @@ final class InfoController: NSViewController {
         let body = NSFont.systemFont(ofSize: 12), head = NSFont.systemFont(ofSize: 12, weight: .semibold)
         let dim = NSColor.secondaryLabelColor
         add("ALS Downgrade", .systemFont(ofSize: 17, weight: .semibold))
-        add("Version 1.5 · also for Windows", body, dim, after: 10)
+        add("Version 1.6 · updates itself", body, dim, after: 10)
         add("Opens Ableton Live projects saved with a newer version in the Live you have. Your original file is never changed.", body, after: 12)
         add("Supported versions", head)
         add("✓  Live 12.4 → Live 12.2 and 12.0: tested with real projects", body)
@@ -131,8 +131,14 @@ final class App: NSObject, NSApplicationDelegate {
     var logHeight: NSLayoutConstraint!
     var created: [String] = []
     var pending: [URL] = []
+    var checking = true, waiting: [URL] = []
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        Updater.installAgent()
+        DispatchQueue.global(qos: .utility).async {
+            let updated = Updater.update()
+            DispatchQueue.main.async { self.updateFinished(updated) }
+        }
         win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 330),
                        styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                        backing: .buffered, defer: false)
@@ -222,7 +228,26 @@ final class App: NSObject, NSApplicationDelegate {
     func say(_ m: String) {
         DispatchQueue.main.async { self.text.string += m + "\n"; self.text.scrollToEndOfDocument(nil) }
     }
+    /// Mandatory updates: nothing is converted until the check ends. If a newer version
+    /// was installed, the new app is opened with the same files and this one quits.
+    func updateFinished(_ updated: Bool) {
+        checking = false
+        if updated {
+            let cfg = NSWorkspace.OpenConfiguration(); cfg.createsNewApplicationInstance = true
+            let me = URL(fileURLWithPath: Bundle.main.bundlePath)
+            let done: (NSRunningApplication?, Error?) -> Void = { _, _ in DispatchQueue.main.async { NSApp.terminate(nil) } }
+            if waiting.isEmpty { NSWorkspace.shared.openApplication(at: me, configuration: cfg, completionHandler: done) }
+            else { NSWorkspace.shared.open(waiting, withApplicationAt: me, configuration: cfg, completionHandler: done) }
+            return
+        }
+        if !waiting.isEmpty { let w = waiting; waiting = []; convert(w) }
+    }
     func convert(_ urls: [URL]) {
+        if checking {
+            waiting += urls; win.makeKeyAndOrderFront(nil)
+            spin.startAnimation(nil); status("Getting ready…")
+            return
+        }
         win.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         created = []; openBtn.isHidden = true; spin.startAnimation(nil)
         status("Converting…"); text.string = ""
@@ -355,6 +380,9 @@ final class App: NSObject, NSApplicationDelegate {
     }
 }
 
+if CommandLine.arguments.contains("--update-only") {
+    _ = Updater.update(); exit(0)
+}
 let app = NSApplication.shared
 let delegate = App()
 app.delegate = delegate

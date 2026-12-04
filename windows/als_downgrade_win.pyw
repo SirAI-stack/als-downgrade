@@ -15,6 +15,8 @@ from tkinter import filedialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import als_downgrade as core  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import updater  # noqa: E402
 
 ES = (locale.getdefaultlocale()[0] or "").lower().startswith("es")
 T = {
@@ -27,6 +29,7 @@ T = {
     "pick_live": ("Choose Live folder…", "Elegir carpeta de Live…"),
     "choose": ("Choose .als…", "Elegir .als…"),
     "folder": ("Choose project folder…", "Elegir carpeta de proyecto…"),
+    "ready": ("Getting ready…", "Preparando…"),
     "working": ("Converting…", "Convirtiendo…"),
     "done": ("Done. Your original was not touched.", "Hecho. El original no se ha tocado."),
     "failed": ("Could not convert. Details below.", "No se pudo convertir. Detalles abajo."),
@@ -81,8 +84,28 @@ class App:
             pass
         ttk.Label(end, text="by Carni", foreground="#888").pack(side="left", padx=6)
 
-        if initial:
-            root.after(300, lambda: self.convert(initial))
+        # Mandatory updates: conversions wait for the check; a newer .exe replaces this one.
+        self.checking, self.waiting = True, list(initial)
+        threading.Thread(target=self.check_update, daemon=True).start()
+
+    def check_update(self):
+        try:
+            updated = updater.update()
+        except Exception as ex:  # never block the app on the updater
+            updater.log("check error: %r" % ex)
+            updated = False
+        self.root.after(0, self.update_done, updated)
+
+    def update_done(self, updated):
+        self.checking = False
+        if updated:
+            import subprocess
+            subprocess.Popen([updater.exe_path(), *self.waiting], close_fds=True)
+            self.root.destroy()
+            return
+        if self.waiting:
+            w, self.waiting = self.waiting, []
+            self.convert(w)
 
     def fill_apps(self):
         labels = ["Live %s  —  %s" % (v, p) for _, v, p in self.apps]
@@ -117,6 +140,10 @@ class App:
             self.convert([p])
 
     def convert(self, paths):
+        if self.checking:
+            self.waiting += list(paths)
+            self.status.config(text=tr("ready"))
+            return
         if not self.apps:
             self.status.config(text=tr("none"))
             return
@@ -162,6 +189,15 @@ class App:
 
 
 def main():
+    if "--update-only" in sys.argv:
+        updater.cleanup()
+        updater.update()
+        return
+    updater.cleanup()
+    try:
+        updater.install_autostart()
+    except Exception as ex:
+        updater.log("autostart: %r" % ex)
     root = tk.Tk()
     try:
         root.iconbitmap(os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(__file__)), "icon.ico"))

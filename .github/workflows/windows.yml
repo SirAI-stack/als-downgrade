@@ -20,10 +20,28 @@ jobs:
       - name: Icon
         run: python -c "from PIL import Image; Image.open('app/icon.png').save('windows/icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
       - name: Build exe
-        run: pyinstaller --noconfirm --onefile --windowed --name "ALS Downgrade" --icon windows/icon.ico --add-data "windows/icon.ico;." --add-data "windows/carni-logo.png;." --paths . --hidden-import als_downgrade windows/als_downgrade_win.pyw
+        run: pyinstaller --noconfirm --onefile --windowed --name "ALS Downgrade" --icon windows/icon.ico --add-data "windows/icon.ico;." --add-data "windows/carni-logo.png;." --paths . --paths windows --hidden-import als_downgrade --hidden-import updater windows/als_downgrade_win.pyw
       - name: Check exe
         shell: bash
         run: ls -la dist && test -s "dist/ALS Downgrade.exe"
+      - name: Real self-update of the built exe
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "selfupd"; New-Item -ItemType Directory $d | Out-Null
+          Copy-Item "dist/ALS Downgrade.exe" "$d/ALS Downgrade.exe"
+          Copy-Item "dist/ALS Downgrade.exe" "$d/ALS-Downgrade-Windows.exe"
+          Add-Content "$d/ALS-Downgrade-Windows.exe" "x"   # a different "newer" build
+          $h = (Get-FileHash "$d/ALS-Downgrade-Windows.exe" -Algorithm SHA256).Hash.ToLower()
+          Set-Content "$d/SHA256SUMS.txt" "$h  ALS-Downgrade-Windows.exe"
+          $u = ("file:///" + $d.Replace('\','/'))
+          Set-Content "$d/feed.json" ('{"tag_name":"v99.0","assets":[{"name":"ALS-Downgrade-Windows.exe","browser_download_url":"' + $u + '/ALS-Downgrade-Windows.exe"},{"name":"SHA256SUMS.txt","browser_download_url":"' + $u + '/SHA256SUMS.txt"}]}')
+          $env:ALSD_FEED = "$u/feed.json"
+          Start-Process -FilePath "$d/ALS Downgrade.exe" -ArgumentList "--update-only" -Wait
+          Get-Content "$env:APPDATA/ALS Downgrade/update.log"
+          $now = (Get-FileHash "$d/ALS Downgrade.exe" -Algorithm SHA256).Hash.ToLower()
+          if ($now -ne $h) { throw "exe was not replaced" }
+          if (-not (Test-Path "$d/ALS Downgrade.exe.old")) { throw "old exe not kept aside" }
+          Write-Output "Self-update OK"
       - uses: actions/upload-artifact@v4
         with:
           name: ALS-Downgrade-Windows
