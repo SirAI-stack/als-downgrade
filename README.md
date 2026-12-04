@@ -10,11 +10,6 @@
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/carni-white.png"><img src="docs/carni-dark.png" width="170" alt="Carni Technologies"></picture><br>
-  <sub>Made by <b>Carni</b></sub>
-</p>
-
-<p align="center">
   <a href="https://github.com/SirAI-stack/als-downgrade/releases/latest"><b>⬇ Download for Mac or Windows</b></a>
   &nbsp;·&nbsp; <a href="#how-it-works">How it works</a>
   &nbsp;·&nbsp; <a href="#compatibility">Compatibility</a>
@@ -89,8 +84,6 @@ Tested with real projects including audio and MIDI tracks, group tracks, return 
 **What cannot come back:** devices and features that do not exist in your Live (for example newer MIDI Tools). The app lists everything it removes. Third-party plugins must be installed on your Mac.
 
 ## What's new in 1.5
-
-<p align="center"><img src="docs/mac-ui.png" width="360" alt="ALS Downgrade on Mac"></p>
 
 - **Windows version**: `ALS Downgrade.exe`, a single file, no installation. It finds Live in `C:\ProgramData\Ableton`, links the audio with Windows paths and checks your VST folders for missing plugins.
 
@@ -182,7 +175,9 @@ Ableton downgrade, downgrade Ableton project, open newer Ableton project in olde
 
 ## Credits
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/carni-white.png"><img src="docs/carni-dark.png" width="120" alt="Carni Technologies"></picture>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/carni-white.png"><img src="docs/carni-dark.png" width="160" alt="Carni Technologies"></picture>
+</p>
 
 Made by **Carni** · Carni Technologies. MIT License.
 
