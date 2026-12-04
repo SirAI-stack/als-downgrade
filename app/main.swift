@@ -90,10 +90,10 @@ final class InfoController: NSViewController {
         let body = NSFont.systemFont(ofSize: 12), head = NSFont.systemFont(ofSize: 12, weight: .semibold)
         let dim = NSColor.secondaryLabelColor
         add("ALS Downgrade", .systemFont(ofSize: 17, weight: .semibold))
-        add("Version 1.4", body, dim, after: 10)
+        add("Version 1.5 · also for Windows", body, dim, after: 10)
         add("Opens Ableton Live projects saved with a newer version in the Live you have. Your original file is never changed.", body, after: 12)
         add("Supported versions", head)
-        add("✓  Live 12.4 → Live 12.0: tested with real projects", body)
+        add("✓  Live 12.4 → Live 12.2 and 12.0: tested with real projects", body)
         add("•  Other Live 12 versions: expected to work", body)
         add("•  Live 12 → Live 10 or 11: experimental, command line", body)
         add("×  Live 9 or older: not supported", body, dim, after: 12)
@@ -101,6 +101,14 @@ final class InfoController: NSViewController {
         add("Rewrites the project using the format files inside your own Live, keeps tracks, clips, MIDI and automation, and relinks collected audio from the project Samples folder.", body, after: 12)
         add("Good to know", head)
         add("Devices that do not exist in your Live are removed, with a warning. Third-party plugins must be installed. Keep the .als inside its project folder.", body, after: 14)
+        if let logo = NSImage(contentsOfFile: Bundle.main.path(forResource: "carni-logo", ofType: "png") ?? "") {
+            logo.isTemplate = true
+            let iv = NSImageView(image: logo); iv.contentTintColor = .labelColor
+            iv.imageScaling = .scaleProportionallyUpOrDown; iv.translatesAutoresizingMaskIntoConstraints = false
+            iv.widthAnchor.constraint(equalToConstant: 120).isActive = true
+            iv.heightAnchor.constraint(equalToConstant: 49.9).isActive = true
+            stack.addArrangedSubview(iv); stack.setCustomSpacing(8, after: iv)
+        }
         add("By Carni", head)
         add("Free and open source, MIT License.", body, dim)
         add("Not affiliated with Ableton AG.", body, dim)
@@ -177,10 +185,10 @@ final class App: NSObject, NSApplicationDelegate {
             advBtn.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 6),
             advBtn.leadingAnchor.constraint(equalTo: zone.leadingAnchor),
             advBtn.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
-            by.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -12),
+            by.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
             by.trailingAnchor.constraint(equalTo: zone.trailingAnchor),
-            by.heightAnchor.constraint(equalToConstant: 40),
-            by.widthAnchor.constraint(equalToConstant: 96.2),
+            by.heightAnchor.constraint(equalToConstant: 32),
+            by.widthAnchor.constraint(equalToConstant: 77),
         ])
         win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
